@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"flag"
 	"fmt"
 	"log"
 	"os"
@@ -23,28 +24,33 @@ func (n *NumCount) Add(i int64) {
 	n.numbers[i]++
 }
 
-func (n *NumCount) KeysByCount() []int64 {
+func (n *NumCount) KeysByCount(descending bool) []int64 {
 	keys := make([]int64, 0, len(n.numbers))
+	
+	// Add the keys to a slice
 	for k := range n.numbers {
 		keys = append(keys, k)
 	}
 
+	// sort the slices by checking if i is larger than j
 	sort.Slice(keys, func(i, j int) bool {
-		return n.numbers[keys[i]] > n.numbers[keys[j]]
+		if descending {
+			return n.numbers[keys[i]] > n.numbers[keys[j]]
+		}
+		return n.numbers[keys[i]] < n.numbers[keys[j]]
 	})
 
 	return keys
 }
 
 func main() {
-	args := os.Args[1:]
+	least := flag.Bool("l", false, "Sort by least count (least common)")
+	flag.Parse()
 
-	if len(args) == 0 {
-		log.Fatal("missing input file.")
-	}
+	args := flag.Args()
 
-	if len(args) > 1 {
-		log.Fatal("gave more than one arg, give input file.")
+	if len(args) != 1 {
+		log.Fatal("usage: program [-l] input.txt")
 	}
 
 	file, err := os.Open(args[0])
@@ -71,8 +77,14 @@ func main() {
 		log.Fatal(scannerErr)
 	}
 
-	sortedKeys := nc.KeysByCount()
-	for _, k := range sortedKeys {
-		fmt.Printf("Number: %v | Count: %v\n",k,nc.numbers[k])
+	sortedKeys := nc.KeysByCount(!*least)
+	firstThree := sortedKeys[:3]
+
+	firstAnswer := int64(1)
+	for _, i := range firstThree {
+		firstAnswer = firstAnswer * i
 	}
+
+	fmt.Printf("Answer: %v\n", firstAnswer)
+	
 }
