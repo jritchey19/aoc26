@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"math/big"
 	"os"
 	"sort"
 	"strconv"
@@ -34,23 +35,43 @@ func (n *NumCount) KeysByCount(descending bool) []int64 {
 
 	// sort the slices by checking if i is larger than j
 	sort.Slice(keys, func(i, j int) bool {
-		if descending {
-			return n.numbers[keys[i]] > n.numbers[keys[j]]
+		ci, cj := n.numbers[keys[i]], n.numbers[keys[j]]
+		if ci != cj {
+			if descending {
+				return ci > cj
+			}
+
+			return ci < cj
 		}
-		return n.numbers[keys[i]] < n.numbers[keys[j]]
+
+		return keys[i] < keys[j]
 	})
 
 	return keys
 }
 
+func (n *NumCount) MultiplyByN(i int64, descending bool) *big.Int {
+	keys := n.KeysByCount(descending)
+
+	limit := min(int(i), len(keys))
+
+	product := big.NewInt(1)
+	for _, k := range keys[:limit] {
+		product.Mul(product, big.NewInt(k))
+	}
+
+	return product
+}
+
 func main() {
 	least := flag.Bool("l", false, "Sort by least count (least common)")
+	nMult := flag.Int64("n", 3, "n keys multiplied")
 	flag.Parse()
 
 	args := flag.Args()
 
 	if len(args) != 1 {
-		log.Fatal("usage: program [-l] input.txt")
+		log.Fatal("usage: program [-l, -n] input.txt")
 	}
 
 	file, err := os.Open(args[0])
@@ -77,14 +98,8 @@ func main() {
 		log.Fatal(scannerErr)
 	}
 
-	sortedKeys := nc.KeysByCount(!*least)
-	firstThree := sortedKeys[:3]
+	answer := nc.MultiplyByN(*nMult,!*least)
 
-	firstAnswer := int64(1)
-	for _, i := range firstThree {
-		firstAnswer = firstAnswer * i
-	}
-
-	fmt.Printf("Answer: %v\n", firstAnswer)
+	fmt.Printf("Answer: %v\n", answer)
 	
 }
