@@ -51,6 +51,11 @@ func NewCircleQueue(waypoints []string, current string) *CircleQueue {
 	return &cq
 }
 
+func (cq *CircleQueue) Reset() {
+	cq.Current = cq.Start
+	cq.Distance = 0
+}
+
 func (cq *CircleQueue) MoveForward(c string) {
 	for {
 		cq.Distance++
@@ -74,8 +79,7 @@ func (cq *CircleQueue) MoveBackwards(c string) {
 }
 
 func (cq *CircleQueue) Move(pattern string, backwards bool) (int64, error) {
-	cq.Current = cq.Start
-	cq.Distance = 0
+	cq.Reset()
 
 	for _,c := range pattern {
 		if !slices.Contains(cq.Waypoints, string(c)) {
@@ -87,6 +91,74 @@ func (cq *CircleQueue) Move(pattern string, backwards bool) (int64, error) {
 			cq.MoveBackwards(string(c))
 		} else {
 			cq.MoveForward(string(c))
+		}
+	}
+
+	return cq.Distance, nil
+}
+
+func (cq *CircleQueue) Find(pattern string) map[string]int {
+	match := make(map[string]int)
+	for _,w := range cq.Waypoints {
+		for _,c := range pattern {
+			if string(c) == w {
+				match[string(c)]++
+			}
+		}
+	}
+
+	return match
+}
+
+func (cq *CircleQueue) DistanceTo(target string, backwards bool) int64 {
+	counter := int64(0)
+	start := cq.Current
+	for {
+		if backwards {
+			start = start.Prev
+		} else {
+			start = start.Next
+		}
+		counter++
+		if start.Color == target {
+			break
+		}
+	}
+
+	return counter
+}
+
+func (cq *CircleQueue) Longest(pattern string, backwards bool) (int64, error) {
+	cq.Reset()
+	colorCount := cq.Find(pattern)
+
+	for {
+		bestColor := ""
+		bestDistance := int64(-1)
+		for color := range colorCount {
+			d := cq.DistanceTo(color, backwards)
+			if d > bestDistance {
+				bestColor = color
+				bestDistance = d
+			}
+		}
+
+		if backwards {
+			cq.MoveBackwards(bestColor)
+		} else {
+			cq.MoveForward(bestColor)
+		}
+
+		if colorCount[bestColor] > 0 {
+			colorCount[bestColor]--
+		} 
+
+		if colorCount[bestColor] == 0 {
+			delete(colorCount, bestColor)
+		}
+
+		if len(colorCount) == 0 {
+			break
 		}
 	}
 
